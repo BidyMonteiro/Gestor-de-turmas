@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gestor de Turmas · TIC</title>
+<style>
+  :root{
+    --bg:#f3f1ea; --ink:#23303a; --muted:#6b7a85; --line:#ddd8cc;
+    --card:#ffffff; --brand:#2b5f5a; --brand-ink:#1c423e; --brand-soft:#e3efed;
+    --accent:#c97b3c; --ok:#2f8a5b; --bad:#c0493c; --warn:#d8a62a;
+    --v5:#2b5f5a; --v6:#5b4a9c;
+    --radius:14px; --shadow:0 1px 3px rgba(30,40,50,.08);
+    font-size:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+  h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:1rem}
+
+  /* topo */
+  header{background:var(--brand);color:#fff;padding:18px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header .logo{width:40px;height:40px;border-radius:11px;background:#fff;color:var(--brand);
+    display:grid;place-items:center;font-weight:800;font-size:1.1rem}
+  header h1{font-size:1.25rem}
+  header .sub{color:#bcd6d2;font-size:.85rem;margin-top:2px}
+  header .spacer{flex:1}
+  header .tools{display:flex;gap:8px;flex-wrap:wrap}
+  header .tools button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25);
+    border-radius:9px;padding:8px 12px;font-size:.85rem;font-weight:600}
+  header .tools button:hover{background:rgba(255,255,255,.24)}
+
+  /* separadores */
+  nav{display:flex;gap:4px;background:#e9e5db;padding:6px;overflow-x:auto;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+  nav button{background:transparent;border:0;border-radius:9px;padding:10px 16px;font-size:.92rem;font-weight:600;color:var(--muted);white-space:nowrap}
+  nav button.active{background:var(--card);color:var(--brand-ink);box-shadow:var(--shadow)}
+
+  main{max-width:1000px;margin:0 auto;padding:22px 16px 60px}
+  .panel{display:none;animation:fade .2s ease}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row.between{justify-content:space-between}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+  .muted{color:var(--muted)}
+  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:700}
+  .pill.v5{background:#dcebe9;color:var(--v5)}
+  .pill.v6{background:#e5e1f3;color:var(--v6)}
+
+  label.field{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin:0 0 4px}
+  input[type=text],input[type=number],input[type=date],select,textarea{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+  textarea{min-height:80px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:1px;border-color:var(--brand)}
+
+  .btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:.9rem}
+  .btn.primary{background:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-ink)}
+  .btn.ghost{background:#eef0ec;color:var(--ink)}
+  .btn.ghost:hover{background:#e3e6e1}
+  .btn.danger{background:#f6e4e2;color:var(--bad)}
+  .btn.small{padding:6px 10px;font-size:.8rem}
+
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:.92rem;vertical-align:middle}
+  th{font-size:.78rem;text-transform:none;color:var(--muted);font-weight:700}
+  tr:last-child td{border-bottom:0}
+  .num{text-align:center;width:44px;color:var(--muted)}
+
+  .empty{text-align:center;padding:40px 20px;color:var(--muted)}
+  .empty strong{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:6px}
+
+  /* presenças */
+  .att{display:inline-flex;gap:4px}
+  .att button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;font-weight:800;font-size:.85rem;color:var(--muted)}
+  .att button.P.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .att button.F.on{background:var(--bad);color:#fff;border-color:var(--bad)}
+  .att button.A.on{background:var(--warn);color:#4a3a00;border-color:var(--warn)}
+
+  .grade{width:70px;text-align:center}
+  .att-tpc{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;font-weight:800;color:var(--muted)}
+  .att-tpc.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .tag{font-size:.72rem;font-weight:700;padding:2px 7px;border-radius:6px}
+  .tag.ok{background:#e0f0e7;color:var(--ok)}
+  .tag.bad{background:#f6e3e1;color:var(--bad)}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(20,30,35,.45);display:none;place-items:center;z-index:20;padding:16px}
+  .modal-bg.show{display:grid}
+  .modal{background:#fff;border-radius:16px;max-width:460px;width:100%;padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+  .modal h3{margin-bottom:14px}
+  .modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;
+    background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:.9rem;z-index:30;transition:.25s;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .stat{display:flex;gap:16px;flex-wrap:wrap}
+  .stat .box{flex:1;min-width:120px;background:var(--brand-soft);border-radius:12px;padding:14px}
+  .stat .box b{display:block;font-size:1.6rem;color:var(--brand-ink)}
+  .stat .box span{font-size:.82rem;color:var(--muted)}
+
+  @media(max-width:560px){
+    header h1{font-size:1.05rem}
+    th,td{padding:8px 5px;font-size:.85rem}
+    .hide-sm{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">TIC</div>
+  <div>
+    <h1>Gestor de Turmas</h1>
+    <div class="sub">Alunos · Presenças · Notas · TPC · Sumários</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="tools">
+    <button onclick="abrirNuvem()" id="btnNuvem">Ligar à nuvem</button>
+    <button onclick="sincronizar()" id="btnSync" style="display:none">Sincronizar agora</button>
+    <button onclick="exportData()">Guardar cópia</button>
+    <button onclick="document.getElementById('imp').click()">Repor cópia</button>
+    <input type="file" id="imp" accept="application/json" style="display:none" onchange="importData(event)">
+  </div>
+</header>
+
+<nav id="tabs">
+  <button data-tab="turmas" class="active">Turmas</button>
+  <button data-tab="presencas">Presenças</button>
+  <button data-tab="notas">Notas</button>
+  <button data-tab="tpc">TPC</button>
+  <button data-tab="sumarios">Sumários</button>
+</nav>
+
+<main>
+  <section id="turmas" class="panel active"></section>
+  <section id="presencas" class="panel"></section>
+  <section id="notas" class="panel"></section>
+  <section id="tpc" class="panel"></section>
+  <section id="sumarios" class="panel"></section>
+</main>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== Gestor de Turmas de TIC ===== */
+const KEY='gestor_tic_v1';
+let db = load();
+
+function load(){
+  try{ const d=JSON.parse(localStorage.getItem(KEY)); if(d){ if(!d.tpcs)d.tpcs=[]; if(!d.sel)d.sel={}; return d; } }catch(e){}
+  // dados iniciais com as turmas do professor
+  return {
+    turmas:[
+      {id:id(), nome:'5.º A', ano:5, alunos:[]},
+      {id:id(), nome:'5.º B', ano:5, alunos:[]},
+      {id:id(), nome:'6.º A', ano:6, alunos:[]},
+      {id:id(), nome:'6.º B', ano:6, alunos:[]},
+    ],
+    presencas:{},  // {turmaId: {data: {alunoId: 'P'|'F'|'A'}}}
+    avaliacoes:[], // {id,turmaId,nome, notas:{alunoId:valor}}
+    tpcs:[],       // {id,turmaId,nome,data, entregas:{alunoId:true}}
+    sumarios:[],   // {id,turmaId,data,naula,texto}
+    sel:{turmas:null,presencas:null,notas:null,tpc:null,sumarios:null}
+  };
+}
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){toast('Não consegui guardar. Espaço cheio?');} agendarNuvem(); }
+
+/* ===== LIGAÇÃO À NUVEM (Google Sheets) ===== */
+const URLKEY='gestor_tic_url';
+function getUrl(){ return localStorage.getItem(URLKEY)||''; }
+function setUrl(u){ localStorage.setItem(URLKEY,u); }
+
+function atualizarBotoesNuvem(){
+  const ligado=!!getUrl();
+  const bN=document.getElementById('btnNuvem');
+  const bS=document.getElementById('btnSync');
+  if(!bN) return;
+  bN.textContent = ligado ? 'Nuvem: ligada' : 'Ligar à nuvem';
+  bS.style.display = ligado ? '' : 'none';
+}
+
+function abrirNuvem(){
+  const atual=getUrl();
+  modal(`<h3>Ligar à nuvem (Google Sheets)</h3>
+    <p class="muted" style="font-size:.85rem;margin:0 0 10px">Cola aqui o endereço da aplicação Web que criaste no Google Sheets (acaba em <b>/exec</b>).</p>
+    <label class="field">Endereço</label>
+    <input id="m_url" type="text" placeholder="https://script.google.com/macros/s/..../exec" value="${esc(atual)}">
+    <div class="actions">
+      ${atual?`<button class="btn danger" onclick="desligarNuvem()">Desligar</button><span style="flex:1"></span>`:''}
+      <button class="btn ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn primary" onclick="ligarNuvem()">Ligar e sincronizar</button>
+    </div>`);
+  setTimeout(()=>document.getElementById('m_url').focus(),50);
+}
+function desligarNuvem(){
+  localStorage.removeItem(URLKEY); closeModal(); atualizarBotoesNuvem(); toast('Desligado da nuvem');
+}
+async function ligarNuvem(){
+  const u=document.getElementById('m_url').value.trim();
+  if(!u || !/\/exec$/.test(u)){ toast('O endereço deve acabar em /exec'); return; }
+  setUrl(u); closeModal(); atualizarBotoesNuvem();
+  await sincronizar(true);
+}
+
+let nuvemTimer=null, aGravar=false;
+function agendarNuvem(){
+  if(!getUrl()) return;
+  clearTimeout(nuvemTimer);
+  nuvemTimer=setTimeout(gravarNuvem, 1200); // grava 1,2s depois da última mudança
+}
+async function gravarNuvem(){
+  const u=getUrl(); if(!u) return;
+  try{
+    aGravar=true;
+    await fetch(u,{method:'POST',body:JSON.stringify(db)});
+    aGravar=false;
+  }catch(e){ aGravar=false; toast('Sem ligação à nuvem. Os dados ficam guardados no dispositivo.'); }
+}
+async function sincronizar(silencioso){
+  const u=getUrl(); if(!u){ toast('Primeiro liga à nuvem'); return; }
+  try{
+    const r=await fetch(u,{method:'GET'});
+    const txt=await r.text();
+    const remoto=JSON.parse(txt||'{}');
+    // se a nuvem tem dados, usa-os; senão, envia os locais
+    if(remoto && remoto.turmas && remoto.turmas.length!==undefined){
+      db=remoto; if(!db.tpcs)db.tpcs=[]; if(!db.sel)db.sel={};
+      localStorage.setItem(KEY,JSON.stringify(db));
+      render();
+      if(!silencioso) toast('Dados atualizados da nuvem');
+      else toast('Ligado! Dados sincronizados');
+    } else {
+      // nuvem vazia: envia os dados locais
+      await gravarNuvem();
+      toast('Ligado! Os teus dados foram enviados para a nuvem');
+    }
+  }catch(e){ toast('Não consegui ligar. Confere o endereço.'); }
+}
+function id(){ return Math.random().toString(36).slice(2,9); }
+function esc(s){ return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* navegação */
+document.getElementById('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(b.dataset.tab).classList.add('active');
+  render();
+});
+
+/* toast */
+let toastT;
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* modal simples */
+function modal(html){
+  document.getElementById('modal').innerHTML=html;
+  document.getElementById('modalBg').classList.add('show');
+}
+function closeModal(){ document.getElementById('modalBg').classList.remove('show'); }
+document.getElementById('modalBg').addEventListener('click',e=>{ if(e.target.id==='modalBg') closeModal(); });
+
+function pill(ano){ return `<span class="pill v${ano}">${ano}.º ano</span>`; }
+function turmaById(tid){ return db.turmas.find(t=>t.id===tid); }
+
+/* ============ TURMAS ============ */
+function renderTurmas(){
+  const el=document.getElementById('turmas');
+  let h=`<div class="card"><div class="row between">
+     <div><h2>As minhas turmas</h2><div class="muted" style="margin-top:4px">Toca numa turma para ver e gerir os alunos.</div></div>
+     <button class="btn primary" onclick="novaTurma()">+ Nova turma</button>
+   </div></div>`;
+
+  if(!db.turmas.length){ h+=`<div class="card empty"><strong>Ainda não há turmas</strong>Cria a tua primeira turma.</div>`; }
+
+  db.turmas.forEach(t=>{
+    const n=t.alunos.length;
+    h+=`<div class="card">
+      <div class="row between">
+        <div class="row" style="gap:10px"><h3>${esc(t.nome)}</h3>${pill(t.ano)}<span class="muted">${n} aluno${n!==1?'s':''}</span></div>
+        <div class="row">
+          <button class="btn ghost small" onclick="editarTurma('${t.id}')">Editar</button>
+          <button class="btn danger small" onclick="apagarTurma('${t.id}')">Apagar</button>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <div class="row between" style="margin-bottom:8px">
+          <label class="field" style="margin:0">Alunos</label>
+          <button class="btn ghost small" onclick="addAluno('${t.id}')">+ Adicionar aluno</button>
+        </div>
+        ${alunosTable(t)}
+      </div>
+    </div>`;
+  });
+  el.innerHTML=h;
+}
+function alunosTable(t){
+  if(!t.alunos.length) return `<div class="muted" style="padding:8px 0">Sem alunos. Usa “+ Adicionar aluno”.</div>`;
+  let h=`<table><thead><tr><th class="num">N.º</th><th>Nome</th><th style="width:90px"></th></tr></thead><tbody>`;
+  t.alunos.forEach((a,i)=>{
+    h+=`<tr><td class="num">${i+1}</td><td>${esc(a.nome)}</td>
+      <td><button class="btn danger small" onclick="apagarAluno('${t.id}','${a.id}')">Remover</button></td></tr>`;
+  });
+  return h+`</tbody></table>`;
+}
+function novaTurma(){
+  modal(`<h3>Nova turma</h3>
+    <label class="field">Nome (ex.: 7.º A)</label><input id="m_nome" type="text" placeholder="7.º A">
+    <div style="height:10px"></div>
+    <label class="field">Ano</label>
+    <select id="m_ano"><option value="5">5.º ano</option><option value="6">6.º ano</option><option value="7">7.º ano</option><option value="8">8.º ano</option></select>
+    <div class="actions"><button class="btn ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn primary" onclick="salvarTurma()">Criar turma</button></div>`);
+  setTimeout(()=>document.getElementById('m_nome').focus(),50);
+}
+function salvarTurma(){
+  const nome=document.getElementById('m_nome').value.trim();
+  const ano=+document.getElementById('m_ano').value;
+  if(!nome){toast('Escreve o nome da turma');return;}
+  db.turmas.push({id:id(),nome,ano,alunos:[]}); save(); closeModal(); render(); toast('Turma criada');
+}
+function editarTurma(tid){
+  const t=turmaById(tid);
+  modal(`<h3>Editar turma</h3>
+    <label class="field">Nome</label><input id="m_nome" type="text" value="${esc(t.nome)}">
+    <div style="height:10px"></div>
+    <label class="field">Ano</label>
+    <select id="m_ano">${[5,6,7,8].map(a=>`<option value="${a}" ${a===t.ano?'selected':''}>${a}.º ano</option>`).join('')}</select>
+    <div class="actions"><button class="btn ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn primary" onclick="salvarEdicao('${tid}')">Guardar</button></div>`);
+}
+function salvarEdicao(tid){
+  const t=turmaById(tid);
+  t.nome=document.getElementById('m_nome').value.trim()||t.nome;
+  t.ano=+document.getElementById('m_ano').value;
+  save(); closeModal(); render(); toast('Alterações guardadas');
+}
+function apagarTurma(tid){
+  const t=turmaById(tid);
+  modal(`<h3>Apagar ${esc(t.nome)}?</h3><p class="muted">Isto remove a turma, os alunos, as presenças, as notas e os sumários dela. Não há forma de voltar atrás.</p>
+    <div class="actions"><button class="btn ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn danger" onclick="confirmApagarTurma('${tid}')">Apagar tudo</button></div>`);
+}
+function confirmApagarTurma(tid){
+  db.turmas=db.turmas.filter(t=>t.id!==tid);
+  delete db.presencas[tid];
+  db.avaliacoes=db.avaliacoes.filter(a=>a.turmaId!==tid);
+  db.tpcs=db.tpcs.filter(a=>a.turmaId!==tid);
+  db.sumarios=db.sumarios.filter(s=>s.turmaId!==tid);
+  save(); closeModal(); render(); toast('Turma apagada');
+}
+function addAluno(tid){
+  modal(`<h3>Adicionar alunos</h3>
+    <label class="field">Nomes (um por linha)</label><textarea id="m_aluno" placeholder="Ana Silva&#10;Bruno Lopes&#10;Carla Mendes" style="min-height:120px"></textarea>
+    <p class="muted" style="font-size:.8rem;margin-top:8px">Escreve ou cola vários nomes, um por linha.</p>
+    <div class="actions"><button class="btn ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn primary" onclick="salvarAluno('${tid}')">Adicionar</button></div>`);
+  setTimeout(()=>document.getElementById('m_aluno').focus(),50);
+}
+function salvarAluno(tid){
+  const raw=document.getElementById('m_aluno').value;
+  const nomes=raw.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!nomes.length){toast('Escreve o nome');return;}
+  const t=turmaById(tid);
+  nomes.forEach(n=>t.alunos.push({id:id(),nome:n}));
+  save(); closeModal(); render(); toast(nomes.length>1?`${nomes.length} alunos adicionados`:'Aluno adicionado');
+}
+function apagarAluno(tid,aid){
+  const t=turmaById(tid); t.alunos=t.alunos.filter(a=>a.id!==aid); save(); render();
+}
+
+/* ============ PRESENÇAS ============ */
+function renderPresencas(){
+  const el=document.getElementById('presencas');
+  let h=`<div class="card"><h2>Presenças</h2>
+    <div class="row" style="margin-top:12px">
+      <div style="flex:1;min-width:160px"><label class="field">Turma</label>${selectTurma('presencas')}</div>
+      <div><label class="field">Data</label><input type="date" id="pres_data" value="${hoje()}" onchange="render()"></div>
+    </div></div>`;
+  const tid=db.sel.presencas;
+  if(!tid){ el.innerHTML=h+`<div class="card empty"><strong>Escolhe uma turma</strong>Depois marca a presença de cada aluno.</div>`; return; }
+  const t=turmaById(tid);
+  if(!t.alunos.length){ el.innerHTML=h+`<div class="card empty"><strong>Esta turma não tem alunos</strong>Adiciona-os no separador Turmas.</div>`; return; }
+  const data=document.getElementById('pres_data')?.value||hoje();
+  const marc=(db.presencas[tid]&&db.presencas[tid][data])||{};
+
+  h+=`<div class="card">
+    <div class="row between" style="margin-bottom:10px">
+      <div class="muted">P = presente · F = falta · A = atraso</div>
+      <button class="btn ghost small" onclick="todosPresentes('${tid}','${data}')">Marcar todos presentes</button>
+    </div>
+    <table><thead><tr><th class="num">N.º</th><th>Aluno</th><th style="width:130px">Presença</th></tr></thead><tbody>`;
+  t.alunos.forEach((a,i)=>{
+    const v=marc[a.id]||'';
+    h+=`<tr><td class="num">${i+1}</td><td>${esc(a.nome)}</td><td>
+      <div class="att">
+        ${['P','F','A'].map(x=>`<button class="${x} ${v===x?'on':''}" onclick="marcar('${tid}','${data}','${a.id}','${x}')">${x}</button>`).join('')}
+      </div></td></tr>`;
+  });
+  h+=`</tbody></table></div>`;
+
+  // resumo de faltas da turma
+  h+=faltasResumo(t);
+  el.innerHTML=h;
+}
+function marcar(tid,data,aid,v){
+  db.presencas[tid]=db.presencas[tid]||{};
+  db.presencas[tid][data]=db.presencas[tid][data]||{};
+  if(db.presencas[tid][data][aid]===v) delete db.presencas[tid][data][aid];
+  else db.presencas[tid][data][aid]=v;
+  save(); render();
+}
+function todosPresentes(tid,data){
+  const t=turmaById(tid);
+  db.presencas[tid]=db.presencas[tid]||{}; db.presencas[tid][data]={};
+  t.alunos.forEach(a=>db.presencas[tid][data][a.id]='P');
+  save(); render(); toast('Todos marcados presentes');
+}
+function faltasResumo(t){
+  const dias=db.presencas[t.id]||{};
+  const cont={};
+  t.alunos.forEach(a=>cont[a.id]={F:0,A:0});
+  Object.values(dias).forEach(dia=>{
+    Object.entries(dia).forEach(([aid,v])=>{ if(cont[aid]){ if(v==='F')cont[aid].F++; if(v==='A')cont[aid].A++; } });
+  });
+  const comFaltas=t.alunos.filter(a=>cont[a.id].F>0||cont[a.id].A>0);
+  if(!comFaltas.length) return `<div class="card"><h3>Resumo de faltas</h3><div class="muted" style="margin-top:6px">Ainda sem faltas registadas nesta turma.</div></div>`;
+  let h=`<div class="card"><h3>Resumo de faltas — ${esc(t.nome)}</h3>
+    <table style="margin-top:10px"><thead><tr><th>Aluno</th><th class="num">Faltas</th><th class="num">Atrasos</th></tr></thead><tbody>`;
+  comFaltas.forEach(a=>{ h+=`<tr><td>${esc(a.nome)}</td><td class="num">${cont[a.id].F}</td><td class="num">${cont[a.id].A}</td></tr>`; });
+  return h+`</tbody></table></div>`;
+}
+
+/* ============ NOTAS ============ */
+function renderNotas(){
+  const el=document.getElementById('notas');
+  let h=`<div class="card"><div class="row between"><h2>Notas e avaliação</h2></div>
+    <div class="row" style="margin-top:12px">
+      <div style="flex:1;min-width:160px"><label class="field">Turma</label>${selectTurma('notas')}</div>
+    </div></div>`;
+  const tid=db.sel.notas;
+  if(!tid){ el.innerHTML=h+`<div class="card empty"><strong>Escolhe uma turma</strong>Depois cria avaliações e lança as notas.</div>`; return; }
+  const t=turmaById(tid);
+  const avs=db.avaliacoes.filter(a=>a.turmaId===tid);
+
+  h+=`<div class="card"><div class="row between">
+     <h3>Avaliações</h3><button class="btn primary small" onclick="novaAval('${tid}')">+ Nova avaliação</button></div>`;
+  if(!avs.length){ h+=`<div class="muted" style="margin-top:8px">Sem avaliações. Cria a primeira (ex.: Teste 1, Trabalho de grupo).</div></div>`; }
+  else {
+    h+=`<div class="row" style="margin-top:10px;gap:6px">`;
+    avs.forEach(a=>{ h+=`<button class="btn ghost small" onclick="editarAval('${a.id}')">${esc(a.nome)} ✎</button>`; });
+    h+=`</div></div>`;
+  }
+
+  if(!t.alunos.length){ el.innerHTML=h+`<div class="card empty"><strong>Esta turma não tem alunos</strong>Adiciona-os no separador Turmas.</div>`; return; }
+
+  // tabela de notas
+  h+=`<div class="card" style="overflow-x:auto"><h3>Pauta — ${esc(t.nome)}</h3>
+    <table style="margin-top:10px"><thead><tr><th class="num">N.º</th><th>Aluno</th>`;
+  avs.forEach(a=>h+=`<th class="grade">${esc(a.nome)}</th>`);
+  h+=`<th class="grade">Média</th></tr></thead><tbody>`;
+  t.alunos.forEach((al,i)=>{
+    h+=`<tr><td class="num">${i+1}</td><td>${esc(al.nome)}</td>`;
+    let soma=0,c=0;
+    avs.forEach(a=>{
+      const val=a.notas[al.id];
+      h+=`<td><input class="grade" type="number" min="0" max="20" step="0.1" value="${val??''}" 
+         onchange="lancarNota('${a.id}','${al.id}',this.value)"></td>`;
+      if(val!=null&&val!==''){ soma+=(+val); c++; }
+    });
+    const media=c?(soma/c):null;
+    const cls=media==null?'':(media>=10?'ok':'bad');
+    h+=`<td class="grade">${media==null?'—':`<span class="tag ${cls}">${media.toFixed(1)}</span>`}</td></tr>`;
+  });
+  h+=`</tbody></table><div class="muted" style="margin-top:8px;font-size:.8rem">Escala de 0 a 20. A média é automática.</div></div>`;
+  el.innerHTML=h;
+}
+function novaAval(tid){
+  modal(`<h3>Nova avaliação</h3><label class="field">Nome (ex.: Teste 1)</label>
+    <input id="m_av" type="text" placeholder="Teste 1">
+    <div class="actions"><button class="btn ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn primary" onclick="salvarAval('${tid}')">Criar</button></div>`);
+  setTimeout(()=>document.getElementById('m_av').focus(),50);
+}
+function salvarAval(tid){
+  const nome=document.getElementById('m_av').value.trim(); if(!nome){toast('Escreve o nome');return;}
+  db.avaliacoes.push({id:id(),turmaId:tid,nome,notas:{}}); save(); closeModal(); render(); toast('Avaliação criada');
+}
+function editarAval(aid){
+  const a=db.avaliacoes.find(x=>x.id===aid);
+  modal(`<h3>Editar avaliação</h3><label class="field">Nome</label>
+    <input id="m_av" type="text" value="${esc(a.nome)}">
+    <div class="actions">
+      <button class="btn danger" onclick="apagarAval('${aid}')">Apagar</button>
+      <span style="flex:1"></span>
+      <button class="btn ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn primary" onclick="renomearAval('${aid}')">Guardar</button></div>`);
+}
+function renomearAval(aid){
+  const a=db.avaliacoes.find(x=>x.id===aid);
+  a.nome=document.getElementById('m_av').value.trim()||a.nome; save(); closeModal(); render();
+}
+function apagarAval(aid){
+  db.avaliacoes=db.avaliacoes.filter(x=>x.id!==aid); save(); closeModal(); render(); toast('Avaliação apagada');
+}
+function lancarNota(aid,alid,val){
+  const a=db.avaliacoes.find(x=>x.id===aid);
+  if(val===''){ delete a.notas[alid]; }
+  else{ let v=Math.max(0,Math.min(20,+val)); a.notas[alid]=v; }
+  save(); render();
+}
+
+/* ============ TPC ============ */
+function renderTpc(){
+  const el=document.getElementById('tpc');
+  let h=`<div class="card"><h2>Trabalhos de casa (TPC)</h2>
+    <div class="muted" style="margin-top:4px">Marca quem entregou. Não conta para a nota, é só para acompanhar.</div>
+    <div class="row" style="margin-top:12px">
+      <div style="flex:1;min-width:160px"><label class="field">Turma</label>${selectTurma('tpc')}</div>
+    </div></div>`;
+  const tid=db.sel.tpc;
+  if(!tid){ el.innerHTML=h+`<div class="card empty"><strong>Escolhe uma turma</strong>Depois cria os TPC e marca as entregas.</div>`; return; }
+  const t=turmaById(tid);
+  const lista=db.tpcs.filter(x=>x.turmaId===tid).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+
+  h+=`<div class="card"><div class="row between">
+     <h3>Trabalhos</h3><button class="btn primary small" onclick="novoTpc('${tid}')">+ Novo TPC</button></div>`;
+  if(!lista.length){ h+=`<div class="muted" style="margin-top:8px">Sem trabalhos. Cria o primeiro (ex.: Ficha 1, Ler página 10).</div></div>`; }
+  else{
+    h+=`<div class="row" style="margin-top:10px;gap:6px">`;
+    lista.forEach(x=>{ h+=`<button class="btn ghost small" onclick="editarTpc('${x.id}')">${esc(x.nome)}${x.data?' · '+dataPt(x.data):''} ✎</button>`; });
+    h+=`</div></div>`;
+  }
+
+  if(!t.alunos.length){ el.innerHTML=h+`<div class="card empty"><strong>Esta turma não tem alunos</strong>Adiciona-os no separador Turmas.</div>`; return; }
+
+  // tabela de entregas
+  h+=`<div class="card" style="overflow-x:auto"><h3>Entregas — ${esc(t.nome)}</h3>
+    <div class="muted" style="font-size:.8rem;margin:4px 0 8px">Toca na célula para marcar entregue (✓) ou não entregue.</div>
+    <table style="margin-top:4px"><thead><tr><th class="num">N.º</th><th>Aluno</th>`;
+  lista.forEach(x=>h+=`<th style="text-align:center;min-width:70px">${esc(x.nome)}</th>`);
+  h+=`<th style="text-align:center;min-width:80px">Entregues</th></tr></thead><tbody>`;
+  t.alunos.forEach((al,i)=>{
+    h+=`<tr><td class="num">${i+1}</td><td>${esc(al.nome)}</td>`;
+    let n=0;
+    lista.forEach(x=>{
+      const on=!!x.entregas[al.id];
+      if(on)n++;
+      h+=`<td style="text-align:center"><button class="att-tpc ${on?'on':''}" onclick="toggleTpc('${x.id}','${al.id}')">${on?'✓':'—'}</button></td>`;
+    });
+    const total=lista.length;
+    const cls=total&&n===total?'ok':(n===0&&total?'bad':'');
+    h+=`<td style="text-align:center">${total?`<span class="tag ${cls}">${n}/${total}</span>`:'—'}</td></tr>`;
+  });
+  h+=`</tbody></table></div>`;
+  el.innerHTML=h;
+}
+function novoTpc(tid){
+  modal(`<h3>Novo TPC</h3>
+    <label class="field">Nome (ex.: Ficha 1)</label><input id="m_tpc" type="text" placeholder="Ficha 1">
+    <div style="height:10px"></div>
+    <label class="field">Data de entrega</label><input id="m_tpcdata" type="date" value="${hoje()}">
+    <div class="actions"><button class="btn ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn primary" onclick="salvarTpc('${tid}')">Criar</button></div>`);
+  setTimeout(()=>document.getElementById('m_tpc').focus(),50);
+}
+function salvarTpc(tid){
+  const nome=document.getElementById('m_tpc').value.trim(); if(!nome){toast('Escreve o nome');return;}
+  const data=document.getElementById('m_tpcdata').value||hoje();
+  db.tpcs.push({id:id(),turmaId:tid,nome,data,entregas:{}}); save(); closeModal(); render(); toast('TPC criado');
+}
+function editarTpc(xid){
+  const x=db.tpcs.find(t=>t.id===xid);
+  modal(`<h3>Editar TPC</h3>
+    <label class="field">Nome</label><input id="m_tpc" type="text" value="${esc(x.nome)}">
+    <div style="height:10px"></div>
+    <label class="field">Data de entrega</label><input id="m_tpcdata" type="date" value="${x.data||hoje()}">
+    <div class="actions">
+      <button class="btn danger" onclick="apagarTpc('${xid}')">Apagar</button>
+      <span style="flex:1"></span>
+      <button class="btn ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn primary" onclick="guardarTpc('${xid}')">Guardar</button></div>`);
+}
+function guardarTpc(xid){
+  const x=db.tpcs.find(t=>t.id===xid);
+  x.nome=document.getElementById('m_tpc').value.trim()||x.nome;
+  x.data=document.getElementById('m_tpcdata').value||x.data;
+  save(); closeModal(); render();
+}
+function apagarTpc(xid){
+  db.tpcs=db.tpcs.filter(t=>t.id!==xid); save(); closeModal(); render(); toast('TPC apagado');
+}
+function toggleTpc(xid,alid){
+  const x=db.tpcs.find(t=>t.id===xid);
+  if(x.entregas[alid]) delete x.entregas[alid]; else x.entregas[alid]=true;
+  save(); render();
+}
+
+/* ============ SUMÁRIOS ============ */
+function renderSumarios(){
+  const el=document.getElementById('sumarios');
+  let h=`<div class="card"><h2>Sumários</h2>
+    <div class="row" style="margin-top:12px">
+      <div style="flex:1;min-width:160px"><label class="field">Turma</label>${selectTurma('sumarios')}</div>
+    </div></div>`;
+  const tid=db.sel.sumarios;
+  if(!tid){ el.innerHTML=h+`<div class="card empty"><strong>Escolhe uma turma</strong>Depois regista o sumário de cada aula.</div>`; return; }
+  const t=turmaById(tid);
+  const sums=db.sumarios.filter(s=>s.turmaId===tid).sort((a,b)=>b.data.localeCompare(a.data));
+  const prox=sums.length?Math.max(...sums.map(s=>s.naula||0))+1:1;
+
+  h+=`<div class="card"><h3>Novo sumário</h3>
+    <div class="row" style="margin-top:10px">
+      <div><label class="field">N.º da aula</label><input type="number" id="s_n" value="${prox}" style="width:90px"></div>
+      <div><label class="field">Data</label><input type="date" id="s_data" value="${hoje()}"></div>
+    </div>
+    <div style="margin-top:10px"><label class="field">Sumário</label>
+      <textarea id="s_txt" placeholder="O que foi dado na aula..."></textarea></div>
+    <div class="actions" style="justify-content:flex-start;margin-top:12px">
+      <button class="btn primary" onclick="salvarSumario('${tid}')">Guardar sumário</button></div>
+  </div>`;
+
+  h+=`<div class="card"><h3>Sumários de ${esc(t.nome)}</h3>`;
+  if(!sums.length){ h+=`<div class="muted" style="margin-top:8px">Ainda sem sumários.</div>`; }
+  else {
+    h+=`<table style="margin-top:10px"><thead><tr><th class="num">Aula</th><th style="width:110px">Data</th><th>Sumário</th><th style="width:80px"></th></tr></thead><tbody>`;
+    sums.forEach(s=>{
+      h+=`<tr><td class="num">${s.naula||'—'}</td><td>${dataPt(s.data)}</td><td>${esc(s.texto)}</td>
+        <td><button class="btn danger small" onclick="apagarSumario('${s.id}')">Apagar</button></td></tr>`;
+    });
+    h+=`</tbody></table>`;
+  }
+  h+=`</div>`;
+  el.innerHTML=h;
+}
+function salvarSumario(tid){
+  const texto=document.getElementById('s_txt').value.trim();
+  if(!texto){toast('Escreve o sumário');return;}
+  const naula=+document.getElementById('s_n').value||null;
+  const data=document.getElementById('s_data').value||hoje();
+  db.sumarios.push({id:id(),turmaId:tid,data,naula,texto}); save(); render(); toast('Sumário guardado');
+}
+function apagarSumario(sid){
+  db.sumarios=db.sumarios.filter(s=>s.id!==sid); save(); render();
+}
+
+/* ===== auxiliares ===== */
+function selectTurma(panel){
+  const sel=db.sel[panel];
+  let h=`<select onchange="db.sel.${panel}=this.value;save();render()">
+    <option value="">— escolher —</option>`;
+  db.turmas.forEach(t=>h+=`<option value="${t.id}" ${sel===t.id?'selected':''}>${esc(t.nome)}</option>`);
+  return h+`</select>`;
+}
+function hoje(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function dataPt(iso){ if(!iso)return''; const[a,m,d]=iso.split('-'); return `${d}/${m}/${a}`; }
+
+/* ===== exportar / importar ===== */
+function exportData(){
+  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='gestor-turmas-tic.json'; a.click();
+  toast('Cópia guardada no teu dispositivo');
+}
+function importData(ev){
+  const f=ev.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ db=JSON.parse(r.result); save(); render(); toast('Cópia reposta com sucesso'); }
+    catch(e){ toast('Ficheiro inválido'); } };
+  r.readAsText(f); ev.target.value='';
+}
+
+/* ===== render central ===== */
+function render(){
+  const active=document.querySelector('#tabs button.active').dataset.tab;
+  if(active==='turmas') renderTurmas();
+  if(active==='presencas') renderPresencas();
+  if(active==='notas') renderNotas();
+  if(active==='tpc') renderTpc();
+  if(active==='sumarios') renderSumarios();
+}
+render();
+atualizarBotoesNuvem();
+// se já está ligado à nuvem, traz os dados mais recentes ao abrir
+if(getUrl()){ sincronizar(true); }
+
+</script>
+</body>
+</html>
